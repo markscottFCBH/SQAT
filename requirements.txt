@@ -1,0 +1,31 @@
+# Audio Quality Analysis Tool - Requirements
+# Python 3.10.10
+
+# Core ML/Audio Processing
+torch==2.5.1+cpu
+torchaudio==2.5.1+cpu
+librosa==0.11.0
+scipy==1.15.3
+numpy==2.1.2
+
+# GUI Framework
+PyQt5==5.15.11
+
+# Data Analysis
+pandas==2.3.2
+matplotlib==3.10.6
+seaborn==0.13.2
+scikit-learn==1.7.2
+
+# Audio File Support
+soundfile==0.13.1
+audioread==3.0.1
+
+# Utilities
+joblib==1.5.2
+PyYAML==6.0.1
+
+# API Server
+flask==3.0.0
+flask-cors==4.0.0
+werkzeug==3.0.1

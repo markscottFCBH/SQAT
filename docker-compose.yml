@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  audio-qa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: audio-quality-analyzer
+    image: audio-qa:latest
+    volumes:
+      # Mount audio files directory
+      - ./audio_files:/app/audio_files:ro
+      # Mount output directory for results
+      - ./output:/app/output
+      # Mount X11 socket for GUI (Linux only - uncomment for Linux)
+      # - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_QPA_PLATFORM=xcb
+    # For Windows/Mac: Use API-only mode (no GUI needed for file uploads)
+    ports:
+      - "5000:5000"  # API server
+      - "5900:5900"  # VNC (optional)
+    command: ["api-only"]  # Change to "vnc" if you need GUI
+    # For Linux with X11: Comment out ports/command above and uncomment below
+    # network_mode: host
+    stdin_open: true
+    tty: true

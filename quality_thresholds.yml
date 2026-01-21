@@ -1,0 +1,490 @@
+version: 1
+overall:
+  rollup: worst_case
+  acceptable_colors:
+  - green
+  - yellow
+  order:
+  - green
+  - yellow
+  - red
+  rules:
+    worst_case:
+      red_if_any: true
+      yellow_if_any: true
+families:
+  rollup:
+    method: weighted
+    green_min: 0.85
+    yellow_min: 0.65
+    priority_families:
+    - amplitude
+    - noise
+    - reverb
+    priority_metrics:
+      yellow_if_red:
+      - muffled_ratio
+  weights:
+    amplitude: 0.3
+    noise: 0.3
+    reverb: 0.25
+    mic_drive: 0.1
+    speech_clarity: 0.03
+    frequency: 0.02
+  groups:
+    amplitude:
+      label: Amplitude
+      metrics:
+      - loudness_lufs
+      - peak_dbfs
+      - true_peak_dbfs
+      - clipping_pct
+      weights:
+        loudness_lufs: 0.5
+        clipping_pct: 0.2
+        true_peak_dbfs: 0.2
+        peak_dbfs: 0.1
+      messages:
+        yellow: This recording is a bit quiet. Speak closer or raise the mic/input
+          level next time.
+        red: This recording is very quiet. Please re-record with a higher mic/input
+          level.
+    noise:
+      label: Noise
+      metrics:
+      - snr_db
+      - stationary_noise_db
+      - hum_ratio
+      - plosive_event_count
+      - plosive_event_rate_per_min
+      weights:
+        hum_ratio: 0.35
+        plosive_event_rate_per_min: 0.25
+        snr_db: 0.2
+        stationary_noise_db: 0.15
+        plosive_event_count: 0.05
+      messages:
+        yellow: Background noise is noticeable. Try a quieter place and move away
+          from fans or electronics.
+        red: Background noise is strong. Please re-record in a quieter spot.
+    reverb:
+      label: Reverb
+      metrics:
+      - reverb_rt60_s
+      - reverb_ratio
+      weights:
+        reverb_ratio: 0.75
+        reverb_rt60_s: 0.25
+      messages:
+        yellow: The room echo is noticeable. Record closer to the mic and avoid echo-y
+          rooms.
+        red: The room echo is strong. Please re-record in a smaller or softer room
+          or closer to the mic.
+    speech_clarity:
+      label: Speech Clarity
+      metrics:
+      - speech_clarity_raw
+      - speech_band_ratio
+      - presence_ratio
+      - spectral_tilt
+      - modulation_depth
+      weights:
+        speech_clarity_raw: 0.2
+        speech_band_ratio: 0.2
+        presence_ratio: 0.2
+        spectral_tilt: 0.2
+        modulation_depth: 0.2
+      messages:
+        yellow: Speech is a little hard to understand. Try speaking closer and more
+          clearly.
+        red: Speech is hard to understand. Please re-record closer to the mic.
+    frequency:
+      label: Frequency
+      metrics:
+      - high_cutoff_hz
+      - low_cutoff_hz
+      - muffled_ratio
+      - sibilance_ratio
+      weights:
+        high_cutoff_hz: 0.2
+        low_cutoff_hz: 0.2
+        muffled_ratio: 0.3
+        sibilance_ratio: 0.3
+      messages:
+        yellow: The voice sounds dull or sharp. Try a different mic position or angle
+          the mic slightly away.
+        red: The voice sounds very dull or very sharp. Please re-record with a better
+          mic position.
+    mic_drive:
+      label: Mic Drive
+      metrics:
+      - mic_drive_harshness
+      weights:
+        mic_drive_harshness: 1.0
+      messages:
+        yellow: The mic level is a bit too strong and may sound harsh. Lower the input
+          level slightly.
+        red: The mic level is too strong and may be distorted. Please lower the input
+          level and re-record.
+metrics:
+  loudness_lufs:
+    label: Loudness (Integrated LUFS)
+    description: Overall loudness of the whole file.
+    unit: LUFS
+    direction: range
+    green:
+      min: -32.0
+      max: -18.0
+    yellow:
+    - min: -40.0
+      max: -32.0
+    - min: -18.0
+      max: -16.0
+    red:
+    - max: -40.0
+    - min: -16.0
+    messages:
+      yellow:
+        low: This recording is a little quiet. Move closer to the mic or turn up
+          your recording volume.
+        high: This recording is a bit loud. Turn the recording level down slightly.
+      red:
+        low: This recording is very quiet and may be hard to hear. Please re-record
+          with a higher recording level.
+        high: This recording is too loud and may sound distorted. Please record
+          again with lower volume.
+  peak_dbfs:
+    label: Peak Level
+    description: Highest sample peak level in the audio.
+    unit: dBFS
+    direction: lower_is_better
+    green:
+      max: 0.0
+    yellow:
+      max: 0.0
+    red:
+      min: 0.1
+    messages:
+      yellow: The recording is very close to be too loud. Please turn the recording
+        volume down a little
+      red: The recording is too loud and may sound distorted. Please record again
+        with lower volume.
+  true_peak_dbfs:
+    label: True Peak Level
+    description: Estimated peak after oversampling to catch inter-sample clips.
+    unit: dBFS
+    direction: lower_is_better
+    green:
+      max: 0.0
+    yellow:
+      max: 1.5
+    red:
+      min: 1.5
+    messages:
+      yellow: The recording is very close to be too loud. Please turn the recording
+        volume down a little
+      red: The recording is too loud in some areas and might sound distorted. Please
+        record again with lower volume.
+  clipping_pct:
+    label: Clipping Rate
+    description: Percent of samples that are clipped.
+    unit: '%'
+    direction: lower_is_better
+    green:
+      max: 0.01
+    yellow:
+      max: 0.05
+    red:
+      min: 0.05
+    messages:
+      yellow: Some words may sound distorted. Reduce the recording level slightly.
+      red: The audio sounds distorted. Please lower the recording volume and record
+        again.
+  snr_db:
+    label: SNR
+    description: How much louder speech is than background noise.
+    unit: dB
+    direction: higher_is_better
+    green:
+      min: 3.0
+    yellow:
+      min: 2.0
+    red:
+      max: 2.0
+    messages:
+      yellow: Background noise is noticeable, and the voice may be hard to understand.
+        Please record in a quieter location.
+      red: Background noise is very noticeable, and the voice may be hard to understand.
+        Please record again in a quieter location.
+  stationary_noise_db:
+    label: Stationary Noise Level
+    description: Level of steady background noise.
+    unit: dB
+    direction: lower_is_better
+    green:
+      max: -60.0
+    yellow:
+      max: -50.0
+    red:
+      min: -50.0
+    messages:
+      yellow: A steady background sound (like a fan or air conditioner) is noticeable.
+        Record in a quieter room, move away from noise sources, or turn them off.
+      red: "A strong steady background sound is present. Please turn off noise sources\
+        \ and re\u2011record in a much quieter room"
+  hum_ratio:
+    label: Hum Ratio (50/60 Hz)
+    description: Strength of power-line hum compared to low-frequency energy.
+    unit: ratio
+    direction: lower_is_better
+    green:
+      max: 0.1
+    yellow:
+      max: 0.45
+    red:
+      min: 0.45
+    messages:
+      yellow: A low background hum is present. Check the cables/power and try recording
+        with the computer unplugged
+      red: A strong background hum is present. Check the cables/power, record on battery
+        power, or contact technical support.
+  plosive_event_count:
+    label: Plosive Pops
+    description: Count of strong low-frequency pops (plosives).
+    unit: events
+    direction: lower_is_better
+    green:
+      max: 0.0
+    yellow:
+      max: 9999.0
+    red:
+      min: 10000.0
+    messages:
+      yellow: Some mouth or air noises are heard. Please change the microphone position
+        so it sits slightly above or below your mouth.
+      red: Strong mouth pops are detected. Use a pop filter and re-record farther
+        from the mic.
+  plosive_event_rate_per_min:
+    label: Plosive Rate
+    description: Plosive pops per minute of audio.
+    unit: events/min
+    direction: lower_is_better
+    green:
+      max: 0.0
+    yellow:
+      max: 6.0
+    red:
+      min: 6.0
+    messages:
+      yellow: "Mouth or air noises are frequent. Please change the microphone position\
+        \ so it sits slightly above or below your mouth, then re\u2011record."
+      red: "Mouth or air noises are frequent. Please change the microphone position\
+        \ so it sits slightly above or below your mouth, then re\u2011record."
+  reverb_rt60_s:
+    label: Reverb RT60
+    description: Time for reverb to decay by 60 dB.
+    unit: s
+    direction: lower_is_better
+    green:
+      max: 100.0
+    yellow: {}
+    red: {}
+    messages:
+      yellow: There is some room echo present in the audio, so the voice may sound
+        distant. Ensure the correct microphone is plugged in, and the microphone is
+        not far away from your mouth.
+      red: "There is a lot of room echo present in the audio, so the voice may sound\
+        \ distant. Please ensure the correct microphone is plugged in and move it\
+        \ closer to your mouth, then re\u2011record."
+  reverb_ratio:
+    label: Reverb Ratio
+    description: Echo or reverb energy compared to direct speech.
+    unit: ratio
+    direction: lower_is_better
+    green:
+      max: 0.25
+    yellow:
+      max: 0.35
+    red:
+      min: 0.35
+    messages:
+      yellow: There is some room echo present in the audio, so the voice may sound
+        distant. Ensure the correct microphone is plugged in, and the microphone is
+        not far away from your mouth.
+      red: "There is a lot of room echo present in the audio, so the voice may sound\
+        \ distant. Please ensure the correct microphone is plugged in and move it\
+        \ closer to your mouth, then re\u2011record."
+  speech_clarity_raw:
+    label: Speech Clarity (Composite)
+    description: Combined score for speech clarity.
+    unit: score
+    direction: higher_is_better
+    green:
+      min: 0.35
+    yellow:
+      min: 0.0
+    red: {}
+    messages:
+      yellow: The voice might not sound as clear as expected.
+      red: The voice does not sound as clear as expected. Contact technical support.
+  speech_band_ratio:
+    label: Speech Band Energy Ratio
+    description: Energy in the speech band compared to total energy.
+    unit: ratio
+    direction: higher_is_better
+    green:
+      min: 0.35
+    yellow:
+      min: 0.0
+    red: {}
+    messages:
+      yellow: The voice sounds softer than expected, so words may be less clear.
+      red: The voice sounds very soft or distant, so words may be hard to understand.
+  presence_ratio:
+    label: Presence Ratio
+    description: Energy in the presence band compared to the speech band.
+    unit: ratio
+    direction: higher_is_better
+    green:
+      min: 0.1
+    yellow:
+      min: 0.0
+    red: {}
+    messages:
+      yellow: Presence is weak, so speech may sound dull. Try moving the microphone
+        closer or adjusting its position.
+      red: Presence is very weak, so speech sounds dull and distant. Please move the
+        microphone closer or use a different microphone.
+  spectral_tilt:
+    label: Spectral Tilt (Speech Band)
+    description: Brightness of the speech band; higher is brighter.
+    unit: score
+    direction: higher_is_better
+    green:
+      min: 0.5
+    yellow:
+      min: 0.0
+    red: {}
+    messages:
+      yellow: The voice tone might sound a little unnatural.
+      red: The voice tone might sound very unnatural.
+  modulation_depth:
+    label: Speech Modulation Depth
+    description: How much speech loudness rises and falls over time.
+    unit: score
+    direction: higher_is_better
+    green:
+      min: 0.4
+    yellow:
+      min: 0.0
+    red: {}
+    messages:
+      yellow: Speech dynamics are a little flat, so it may be harder to understand
+        clearly.
+      red: Speech dynamics are very flat, so it may be hard to understand the audioc
+        learly.
+  high_cutoff_hz:
+    label: High Frequency Extension
+    description: Highest frequency with strong energy (treble reach).
+    unit: Hz
+    direction: higher_is_better
+    green:
+      min: 9000.0
+    yellow:
+      min: 5000.0
+    red:
+      max: 5000.0
+    messages:
+      yellow: High frequencies are limited, so the audio may sound dull. It is recommended
+        to use a different microphone.
+      red: High frequencies are very limited, so the audio may sound very dull. It
+        is recommended to use a different microphone.
+  low_cutoff_hz:
+    label: Low Frequency Extension
+    description: Lowest frequency with strong energy (bass reach).
+    unit: Hz
+    direction: lower_is_better
+    green:
+      max: 220.0
+    yellow:
+      max: 300.0
+    red:
+      min: 300.0
+    messages:
+      yellow: Low frequencies are limited, so the voice may sound thin. Try a different
+        microphone.
+      red: Low frequencies are very limited, so the voice may sound thin or distant.
+        It is recommended to use a different microphone.
+  muffled_ratio:
+    label: Muffled Ratio
+    description: Energy in 2-6 kHz compared to 300-1200 Hz (lower sounds muffled).
+    unit: ratio
+    direction: higher_is_better
+    green:
+      min: 0.01
+    yellow:
+      min: 0.005
+    red:
+      max: 0.005
+    messages:
+      yellow: "The voice might sound a bit muffled. The microphone may be too close\
+        \ or covered\u2014try a slightly different position or a different microphone."
+      red: "The voice likely sounds very muffled. Please re\u2011record with a different\
+        \ microphone or adjust the microphone position."
+  sibilance_ratio:
+    label: Sibilance Ratio
+    description: Energy in 5-10 kHz compared to 1-4 kHz (higher sounds harsh).
+    unit: ratio
+    direction: lower_is_better
+    green:
+      max: 0.7
+    yellow:
+      max: 0.9
+    red:
+      min: 0.9
+    messages:
+      yellow: "The voice sounds a bit sharp on \u2018s\u2019 sounds. Angle the microphone\
+        \ slightly up or down so it is not pointing directly at your mouth."
+      red: "The voice sounds very sharp on \u2018s\u2019 sounds. Angle the microphone\
+        \ slightly up or down so it is not pointing directly at your mouth, or try\
+        \ a different microphone."
+  mic_drive_harshness:
+    label: Mic Drive & Harshness
+    description: Detects overdriven or harsh mic capture using RMS percentiles.
+    unit: composite
+    direction: composite
+    inputs:
+      rms_p50_dbfs: {}
+      rms_p90_dbfs: {}
+    logic:
+    - color: red
+      any:
+      - metric: rms_p50_dbfs
+        op: '>'
+        value: -17.0
+      - metric: rms_p90_dbfs
+        op: '>'
+        value: -13.0
+    - color: yellow
+      any:
+      - metric: rms_p50_dbfs
+        op: '>'
+        value: -20.0
+      - metric: rms_p90_dbfs
+        op: '>'
+        value: -16.0
+    - color: green
+      all:
+      - metric: rms_p50_dbfs
+        op: <=
+        value: -20.0
+      - metric: rms_p90_dbfs
+        op: <=
+        value: -16.0
+    messages:
+      yellow: The recording level may be too strong, so the voice can sound harsh.
+        Turn the recording level down a little or move the microphone a bit farther
+        back.
+      red: "The recording level is too strong and the voice may sound distorted. Please\
+        \ re\u2011record with a lower recording level, move the microphone farther\
+        \ back, or try a different microphone."

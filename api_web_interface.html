@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Quality Analyzer - API Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e1e1e 0%, #2b2b2b 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4a9eff;
+            font-size: 2.5em;
+        }
+        
+        .card {
+            background: #2b2b2b;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid #3c3c3c;
+        }
+        
+        .upload-area {
+            border: 2px dashed #4a9eff;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #1e1e1e;
+        }
+        
+        .upload-area:hover {
+            border-color: #6bb6ff;
+            background: #252525;
+        }
+        
+        .upload-area.dragover {
+            border-color: #6bb6ff;
+            background: #2a2a2a;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .btn {
+            background: #4a9eff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            background: #6bb6ff;
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #666;
+        }
+        
+        .btn-secondary:hover {
+            background: #777;
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: #1e1e1e;
+            border-left: 4px solid #4a9eff;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+        
+        .result-item.success {
+            border-left-color: #4caf50;
+        }
+        
+        .result-item.error {
+            border-left-color: #f44336;
+        }
+        
+        .result-details {
+            margin-top: 10px;
+            padding: 10px;
+            background: #252525;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #4a9eff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .config-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #1e1e1e;
+            border-radius: 5px;
+        }
+        
+        .config-section h3 {
+            margin-bottom: 15px;
+            color: #4a9eff;
+        }
+        
+        .config-toggle {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .config-toggle input[type="checkbox"] {
+            margin-right: 10px;
+            width: 20px;
+            height: 20px;
+        }
+        
+        .file-list {
+            margin-top: 15px;
+        }
+        
+        .file-item {
+            background: #1e1e1e;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status.pass {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .status.fail {
+            background: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Audio Quality Analyzer</h1>
+        
+        <div class="card">
+            <h2>Upload Audio Files</h2>
+            <div class="upload-area" id="uploadArea">
+                <p style="font-size: 18px; margin-bottom: 10px;">📁 Drag & Drop files here</p>
+                <p style="color: #888; margin-bottom: 20px;">or click to browse</p>
+                <input type="file" id="fileInput" multiple accept=".wav,.mp3,.flac,.aac,.ogg,.m4a,.opus">
+                <button class="btn" id="selectFilesBtn" onclick="event.stopPropagation(); document.getElementById('fileInput').click();">
+                    Select Files
+                </button>
+            </div>
+            
+            <div class="file-list" id="fileList"></div>
+            
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="btn" id="uploadBtn" onclick="uploadFiles()" disabled>
+                    Upload & Process
+                </button>
+                <button class="btn btn-secondary" onclick="clearFiles()">
+                    Clear
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="config-section">
+                <h3>Analysis Configuration (Optional)</h3>
+                <p style="color: #888; margin-bottom: 15px;">Leave default or customize settings</p>
+                <div class="config-toggle">
+                    <input type="checkbox" id="ampEnabled" checked>
+                    <label>Amplitude Analysis</label>
+                </div>
+                <div class="config-toggle">
+                    <input type="checkbox" id="reverbEnabled" checked>
+                    <label>Reverb Detection</label>
+                </div>
+                <div class="config-toggle">
+                    <input type="checkbox" id="freqEnabled" checked>
+                    <label>Frequency Analysis</label>
+                </div>
+                <div class="config-toggle">
+                    <input type="checkbox" id="noiseEnabled" checked>
+                    <label>Noise Detection</label>
+                </div>
+                <div style="margin-top: 15px;">
+                    <label>Confidence Threshold: </label>
+                    <input type="number" id="confidenceThreshold" value="0.7" min="0" max="1" step="0.05" 
+                           style="background: #1e1e1e; color: white; border: 1px solid #555; padding: 5px; border-radius: 3px; width: 80px;">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Results</h2>
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedFiles = [];
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const resultsDiv = document.getElementById('results');
+        
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        uploadArea.addEventListener('click', (e) => {
+            // Don't trigger if clicking the button or file input itself
+            if (e.target.id === 'selectFilesBtn' || e.target.id === 'fileInput') {
+                return;
+            }
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            // Reset file input value to allow selecting the same file again if needed
+            // But only after processing to avoid clearing before handleFiles completes
+            const files = e.target.files;
+            try {
+                handleFiles(files);
+                // Clear the input after successful handling to allow re-selection
+                // Use setTimeout to ensure handleFiles completes first
+                setTimeout(() => {
+                    e.target.value = '';
+                }, 100);
+            } catch (error) {
+                console.error('Error handling files:', error);
+            }
+        });
+        
+        function handleFiles(files) {
+            selectedFiles = Array.from(files);
+            updateFileList();
+            uploadBtn.disabled = selectedFiles.length === 0;
+        }
+        
+        function updateFileList() {
+            fileList.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span>${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                    <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;" 
+                            onclick="removeFile(${index})">Remove</button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+        }
+        
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+            uploadBtn.disabled = selectedFiles.length === 0;
+        }
+        
+        function clearFiles() {
+            selectedFiles = [];
+            updateFileList();
+            uploadBtn.disabled = true;
+            resultsDiv.innerHTML = '';
+        }
+        
+        async function uploadFiles() {
+            if (selectedFiles.length === 0) return;
+            
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="loading"></span> Processing...';
+            
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('files', file);
+            });
+            
+            // Add config if customized
+            const config = getConfig();
+            if (config) {
+                formData.append('config', JSON.stringify(config));
+            }
+            
+            try {
+                const response = await fetch('/api/upload-batch', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                displayError('Error uploading files: ' + error.message);
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = 'Upload & Process';
+            }
+        }
+        
+        function getConfig() {
+            const config = {
+                confidence_threshold: parseFloat(document.getElementById('confidenceThreshold').value),
+                amplitude: {
+                    enabled: document.getElementById('ampEnabled').checked,
+                    min_db: -60,
+                    max_db: -3,
+                    target_lufs: -23
+                },
+                reverb: {
+                    enabled: document.getElementById('reverbEnabled').checked,
+                    rt60_threshold: 1.0,
+                    rt60_analysis: true,
+                    reverb_ratio_analysis: true,
+                    spectral_clarity_analysis: true
+                },
+                frequency: {
+                    enabled: document.getElementById('freqEnabled').checked,
+                    low_cutoff: 80,
+                    high_cutoff: 15000
+                },
+                noise: {
+                    enabled: document.getElementById('noiseEnabled').checked,
+                    snr_threshold: 20
+                }
+            };
+            return config;
+        }
+        
+        function displayResults(data) {
+            if (!data.success) {
+                displayError(data.error || 'Unknown error');
+                return;
+            }
+            
+            resultsDiv.innerHTML = '';
+            
+            data.results.forEach(result => {
+                const resultItem = document.createElement('div');
+                resultItem.className = `result-item ${result.success ? 'success' : 'error'}`;
+                
+                if (result.success) {
+                    const r = result.result;
+                    const status = r.overall_pass ? 'PASS' : 'FAIL';
+                    const statusClass = r.overall_pass ? 'pass' : 'fail';
+                    
+                    resultItem.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>${result.filename}</strong>
+                            <span class="status ${statusClass}">${status}</span>
+                        </div>
+                        <div style="margin-top: 10px; color: #888;">
+                            Confidence: ${r.overall_confidence.toFixed(3)} | 
+                            Duration: ${r.duration.toFixed(2)}s | 
+                            Sample Rate: ${r.sample_rate}Hz
+                        </div>
+                        <details style="margin-top: 10px;">
+                            <summary style="cursor: pointer; color: #4a9eff;">View Details</summary>
+                            <div class="result-details">
+                                <pre>${JSON.stringify(r, null, 2)}</pre>
+                            </div>
+                        </details>
+                    `;
+                } else {
+                    resultItem.innerHTML = `
+                        <div style="display: flex; justify-content: space-between;">
+                            <strong>${result.filename}</strong>
+                            <span class="status fail">ERROR</span>
+                        </div>
+                        <div style="margin-top: 10px; color: #f44336;">
+                            ${result.error}
+                        </div>
+                    `;
+                }
+                
+                resultsDiv.appendChild(resultItem);
+            });
+        }
+        
+        function displayError(message) {
+            const errorItem = document.createElement('div');
+            errorItem.className = 'result-item error';
+            errorItem.innerHTML = `
+                <strong>Error</strong>
+                <div style="margin-top: 10px;">${message}</div>
+            `;
+            resultsDiv.appendChild(errorItem);
+        }
+        
+        // Check API health on load
+        fetch('/api/health')
+            .then(res => res.json())
+            .then(data => {
+                console.log('API Status:', data);
+            })
+            .catch(err => {
+                console.error('API not available:', err);
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments (not needed in Docker)
+venv/
+env/
+ENV/
+.venv/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local Python installation (not needed in Docker)
+python310/
+python-installer.exe
+
+# Setup and run scripts (not needed in Docker, except docker-entrypoint.sh)
+*.bat
+*.sh
+!docker-entrypoint.sh
+
+# Documentation (not needed for runtime)
+*.md
+*.docx
+*.txt
+!requirements.txt
+
+# Test files
+test_*.py
+*_test.py
+tests/
+
+# Sample audio files (users will upload their own)
+*.wav
+*.mp3
+*.flac
+*.aac
+*.ogg
+*.m4a
+
+# Output directories (will be mounted as volumes)
+output/
+results/
+uploads/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker files (don't copy into container)
+docker-compose.yml
+Dockerfile
+.dockerignore
+docker-run.bat
+
+# Logs
+*.log
+audio_qa.log

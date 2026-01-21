@@ -1,0 +1,71 @@
+# Audio Quality Analyzer - Lambda Container
+# Uses AWS Lambda Web Adapter to run Flask app in Lambda
+
+FROM public.ecr.aws/lambda/python:3.10
+
+# Install system dependencies for audio processing
+# Note: Lambda base image uses Amazon Linux 2, so we use yum instead of apt-get
+RUN yum install -y \
+    gcc \
+    gcc-c++ \
+    cmake \
+    make \
+    libsndfile \
+    && yum clean all \
+    && rm -rf /var/cache/yum
+
+# Install ffmpeg from RPM Fusion (or skip if not critical for Lambda)
+# For Lambda, librosa can handle most formats without ffmpeg
+# RUN yum install -y --enablerepo=epel ffmpeg || echo "ffmpeg not available, using librosa fallback"
+
+# Set working directory
+WORKDIR ${LAMBDA_TASK_ROOT}
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Install PyTorch CPU versions first (they need special index)
+RUN pip install --no-cache-dir torch==2.5.1+cpu torchaudio==2.5.1+cpu \
+    --index-url https://download.pytorch.org/whl/cpu
+
+# Install remaining Python dependencies
+# Install librosa dependencies first (excluding soxr which may fail to build)
+RUN pip install --no-cache-dir decorator>=4.3.0 lazy_loader>=0.1 msgpack>=1.0 numba>=0.51.0 pooch>=1.1 || true
+# Install librosa (soxr is optional - librosa will work without it)
+RUN pip install --no-cache-dir librosa==0.11.0 || \
+    (pip install --no-cache-dir librosa==0.11.0 --no-deps && \
+     pip install --no-cache-dir decorator>=4.3.0 lazy_loader>=0.1 msgpack>=1.0 numba>=0.51.0 pooch>=1.1) || true
+# Install remaining packages
+RUN pip install --no-cache-dir scipy==1.15.3 numpy==2.1.2 pandas==2.3.2 matplotlib==3.10.6 seaborn==0.13.2 scikit-learn==1.7.2 soundfile==0.13.1 audioread==3.0.1 joblib==1.5.2 flask==3.0.0 flask-cors==4.0.0 werkzeug==3.0.1 PyQt5==5.15.11
+
+# Install AWS Lambda Web Adapter
+# This allows Flask to run in Lambda via HTTP API Gateway
+# Create extensions directory and download the adapter
+RUN mkdir -p /opt/extensions && \
+    curl -L -o /opt/extensions/aws-lambda-adapter https://github.com/awslabs/aws-lambda-web-adapter/releases/latest/download/aws-lambda-web-adapter && \
+    chmod +x /opt/extensions/aws-lambda-adapter && \
+    file /opt/extensions/aws-lambda-adapter || echo "Warning: Lambda adapter download may have failed"
+
+# Copy application code
+COPY . .
+
+# Set environment variables for Lambda
+ENV PORT=8080
+ENV AWS_LAMBDA_EXEC_WRAPPER=/opt/bootstrap
+
+# Lambda uses /tmp for temporary files (up to 10GB depending on memory)
+ENV UPLOAD_FOLDER=/tmp/uploads
+ENV RESULTS_FOLDER=/tmp/output
+
+# Create temporary directories
+RUN mkdir -p /tmp/uploads /tmp/output
+
+# Make startup script executable
+RUN chmod +x /var/task/lambda_startup.sh 2>/dev/null || true
+
+# Lambda handler entry point
+# The Web Adapter will automatically detect Flask running on port 8080
+# For direct invocations (not via API Gateway), use lambda_handler.handler
+# The Web Adapter intercepts HTTP requests and routes them to Flask
+# Note: The Web Adapter will start Flask automatically if it detects the app
+CMD ["lambda_handler.handler"]
